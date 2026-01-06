@@ -1,0 +1,508 @@
+type: vertical-stack
+cards:
+  # Header Section with Glassmorphism Effect
+  - type: custom:mushroom-template-card
+    primary: NEXUS CONTROL
+    secondary: Home Assistant {{ states('sensor.check_home_assistant_configuration_version') }}
+    icon: mdi:hexagon-multiple
+    icon_color: cyan
+    layout: horizontal
+    tap_action:
+      action: navigate
+      navigation_path: /config/dashboard
+    card_mod:
+      style: |
+        :host {
+          --mush-icon-size: 70px;
+          --mush-card-primary-font-size: 24px;
+          --mush-card-secondary-font-size: 11px;
+        }
+        ha-card {
+          background: linear-gradient(135deg, rgba(0, 212, 255, 0.1) 0%, rgba(157, 0, 255, 0.1) 100%);
+          backdrop-filter: blur(10px);
+          border: 1px solid rgba(0, 212, 255, 0.3);
+          box-shadow: 0 8px 32px 0 rgba(0, 212, 255, 0.2),
+                      0 0 20px rgba(157, 0, 255, 0.3);
+          animation: headerGlow 3s ease-in-out infinite;
+        }
+        @keyframes headerGlow {
+          0%, 100% { box-shadow: 0 8px 32px 0 rgba(0, 212, 255, 0.2), 0 0 20px rgba(157, 0, 255, 0.3); }
+          50% { box-shadow: 0 8px 32px 0 rgba(0, 212, 255, 0.4), 0 0 30px rgba(157, 0, 255, 0.5); }
+        }
+        mushroom-shape-icon {
+          animation: iconRotate 8s linear infinite;
+        }
+        @keyframes iconRotate {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+
+  # System Status Cards with Neon Effects
+  - type: custom:layout-card
+    layout_type: grid
+    layout:
+      width: 100%
+      grid-template-columns: 1fr 1fr 1fr 1fr
+    cards:
+      # Core Status
+      - type: custom:mushroom-template-card
+        entity: update.home_assistant_core_update
+        primary: CORE
+        secondary: |
+          {% if is_state('update.home_assistant_core_update', 'off') %}
+            ✓ ONLINE
+          {% else %}
+            ⚠ UPDATE
+          {% endif %}
+        layout: vertical
+        icon: mdi:cpu-64-bit
+        icon_color: cyan
+        card_mod:
+          style: |
+            :host {
+              --mush-icon-size: 50px;
+              --mush-card-primary-font-size: 13px;
+              --mush-card-secondary-font-size: 10px;
+            }
+            ha-card {
+              background: linear-gradient(135deg, rgba(0, 255, 255, 0.05) 0%, rgba(0, 150, 255, 0.05) 100%);
+              border: 1px solid rgba(0, 255, 255, 0.2);
+              transition: all 0.3s ease;
+            }
+            ha-card:hover {
+              background: linear-gradient(135deg, rgba(0, 255, 255, 0.15) 0%, rgba(0, 150, 255, 0.15) 100%);
+              box-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+              transform: translateY(-5px);
+            }
+            mushroom-shape-icon {
+              --shape-color: none !important;
+              {% if is_state('update.home_assistant_core_update', 'on') %}
+                animation: pulse 1.5s ease-in-out infinite;
+              {% endif %}
+            }
+            @keyframes pulse {
+              0%, 100% { opacity: 1; transform: scale(1); }
+              50% { opacity: 0.7; transform: scale(1.1); }
+            }
+
+      # Supervisor Status
+      - type: custom:mushroom-template-card
+        entity: update.home_assistant_supervisor_update
+        primary: SUPERVISOR
+        secondary: |
+          {% if is_state('update.home_assistant_supervisor_update', 'off') %}
+            ✓ ACTIVE
+          {% else %}
+            ⚠ UPDATE
+          {% endif %}
+        layout: vertical
+        icon: mdi:shield-check
+        icon_color: purple
+        card_mod:
+          style: |
+            :host {
+              --mush-icon-size: 50px;
+              --mush-card-primary-font-size: 13px;
+              --mush-card-secondary-font-size: 10px;
+            }
+            ha-card {
+              background: linear-gradient(135deg, rgba(157, 0, 255, 0.05) 0%, rgba(255, 0, 255, 0.05) 100%);
+              border: 1px solid rgba(157, 0, 255, 0.2);
+              transition: all 0.3s ease;
+            }
+            ha-card:hover {
+              background: linear-gradient(135deg, rgba(157, 0, 255, 0.15) 0%, rgba(255, 0, 255, 0.15) 100%);
+              box-shadow: 0 0 20px rgba(157, 0, 255, 0.5);
+              transform: translateY(-5px);
+            }
+            mushroom-shape-icon {
+              --shape-color: none !important;
+              {% if is_state('update.home_assistant_supervisor_update', 'on') %}
+                animation: pulse 1.5s ease-in-out infinite;
+              {% endif %}
+            }
+
+      # OS Status
+      - type: custom:mushroom-template-card
+        entity: update.home_assistant_operating_system_update
+        primary: OS
+        secondary: |
+          {% if is_state('update.home_assistant_operating_system_update', 'off') %}
+            ✓ STABLE
+          {% else %}
+            ⚠ UPDATE
+          {% endif %}
+        layout: vertical
+        icon: mdi:chip
+        icon_color: green
+        card_mod:
+          style: |
+            :host {
+              --mush-icon-size: 50px;
+              --mush-card-primary-font-size: 13px;
+              --mush-card-secondary-font-size: 10px;
+            }
+            ha-card {
+              background: linear-gradient(135deg, rgba(0, 255, 150, 0.05) 0%, rgba(0, 255, 100, 0.05) 100%);
+              border: 1px solid rgba(0, 255, 150, 0.2);
+              transition: all 0.3s ease;
+            }
+            ha-card:hover {
+              background: linear-gradient(135deg, rgba(0, 255, 150, 0.15) 0%, rgba(0, 255, 100, 0.15) 100%);
+              box-shadow: 0 0 20px rgba(0, 255, 150, 0.5);
+              transform: translateY(-5px);
+            }
+            mushroom-shape-icon {
+              --shape-color: none !important;
+              {% if is_state('update.home_assistant_operating_system_update', 'on') %}
+                animation: pulse 1.5s ease-in-out infinite;
+              {% endif %}
+            }
+
+      # Network Status
+      - type: custom:mushroom-template-card
+        entity: binary_sensor.internet_on
+        primary: NETWORK
+        secondary: |
+          {% if is_state('binary_sensor.internet_on', 'on') %}
+            ✓ CONNECTED
+          {% else %}
+            ✗ OFFLINE
+          {% endif %}
+        layout: vertical
+        icon: mdi:access-point-network
+        icon_color: teal
+        card_mod:
+          style: |
+            :host {
+              --mush-icon-size: 50px;
+              --mush-card-primary-font-size: 13px;
+              --mush-card-secondary-font-size: 10px;
+            }
+            ha-card {
+              background: linear-gradient(135deg, rgba(0, 255, 200, 0.05) 0%, rgba(0, 200, 255, 0.05) 100%);
+              border: 1px solid rgba(0, 255, 200, 0.2);
+              transition: all 0.3s ease;
+            }
+            ha-card:hover {
+              background: linear-gradient(135deg, rgba(0, 255, 200, 0.15) 0%, rgba(0, 200, 255, 0.15) 100%);
+              box-shadow: 0 0 20px rgba(0, 255, 200, 0.5);
+              transform: translateY(-5px);
+            }
+            mushroom-shape-icon {
+              --shape-color: none !important;
+              {% if is_state('binary_sensor.internet_on', 'on') %}
+                animation: waveAnimation 2s ease-in-out infinite;
+              {% endif %}
+            }
+            @keyframes waveAnimation {
+              0%, 100% { transform: scale(1); }
+              50% { transform: scale(1.15); }
+            }
+
+  # System Resources with Holographic Display
+  - type: custom:layout-card
+    layout_type: grid
+    layout:
+      width: 100%
+      grid-template-columns: 1fr 1fr
+    cards:
+      # Resource Stats
+      - type: custom:stack-in-card
+        cards:
+          - type: custom:mushroom-entity-card
+            entity: sensor.memory_use_percent
+            icon: mdi:memory
+            name: RAM USAGE
+            icon_color: cyan
+            card_mod:
+              style: |
+                ha-card {
+                  background: rgba(0, 255, 255, 0.05);
+                  border-left: 3px solid rgba(0, 255, 255, 0.8);
+                  margin-bottom: 8px;
+                }
+          - type: custom:mushroom-entity-card
+            entity: sensor.disk_use_percent
+            icon: mdi:harddisk
+            name: STORAGE
+            icon_color: purple
+            card_mod:
+              style: |
+                ha-card {
+                  background: rgba(157, 0, 255, 0.05);
+                  border-left: 3px solid rgba(157, 0, 255, 0.8);
+                  margin-bottom: 8px;
+                }
+          - type: custom:mushroom-entity-card
+            entity: sensor.cpu_speed
+            icon: mdi:speedometer
+            name: CPU SPEED
+            icon_color: orange
+            card_mod:
+              style: |
+                ha-card {
+                  background: rgba(255, 150, 0, 0.05);
+                  border-left: 3px solid rgba(255, 150, 0, 0.8);
+                }
+        card_mod:
+          style: |
+            ha-card {
+              background: linear-gradient(135deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0.1) 100%);
+              backdrop-filter: blur(10px);
+              border: 1px solid rgba(255, 255, 255, 0.1);
+            }
+
+      # Visual Gauge
+      - type: custom:apexcharts-card
+        experimental:
+          color_threshold: true
+        chart_type: radialBar
+        show:
+          loading: false
+        apex_config:
+          chart:
+            height: 280px
+          plotOptions:
+            radialBar:
+              offsetY: -10
+              startAngle: -135
+              endAngle: 135
+              hollow:
+                size: 50%
+              dataLabels:
+                name:
+                  show: true
+                  fontSize: 12px
+                  color: '#00d4ff'
+                value:
+                  show: true
+                  fontSize: 18px
+                  color: '#ffffff'
+                  formatter: |
+                    function(val) {
+                      return val.toFixed(0) + '%';
+                    }
+          legend:
+            show: true
+            position: bottom
+            fontSize: 10px
+            labels:
+              colors: '#ffffff'
+          stroke:
+            dashArray: 0
+            lineCap: round
+        series:
+          - entity: sensor.memory_use_percent
+            name: RAM
+            color_threshold:
+              - value: 0
+                color: '#00d4ff'
+              - value: 70
+                color: '#ff9d00'
+              - value: 90
+                color: '#ff0000'
+          - entity: sensor.disk_use_percent
+            name: DISK
+            color_threshold:
+              - value: 0
+                color: '#9d00ff'
+              - value: 70
+                color: '#ff9d00'
+              - value: 90
+                color: '#ff0000'
+        card_mod:
+          style: |
+            ha-card {
+              background: linear-gradient(135deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0.1) 100%);
+              backdrop-filter: blur(10px);
+              border: 1px solid rgba(255, 255, 255, 0.1);
+            }
+
+  # Quick Actions Panel
+  - type: custom:layout-card
+    layout_type: grid
+    layout:
+      width: 100%
+      grid-template-columns: 1fr 1fr 1fr
+    cards:
+      # Restart HA
+      - type: custom:mushroom-template-card
+        icon: mdi:restart
+        layout: vertical
+        primary: RESTART
+        secondary: Home Assistant
+        icon_color: cyan
+        tap_action:
+          action: call-service
+          confirmation:
+            text: Riavviare Home Assistant?
+          service: homeassistant.restart
+        card_mod:
+          style: |
+            :host {
+              --mush-icon-size: 45px;
+              --mush-card-primary-font-size: 12px;
+              --mush-card-secondary-font-size: 10px;
+            }
+            ha-card {
+              background: linear-gradient(135deg, rgba(0, 212, 255, 0.1) 0%, rgba(0, 150, 255, 0.1) 100%);
+              border: 1px solid rgba(0, 212, 255, 0.3);
+              transition: all 0.3s ease;
+            }
+            ha-card:hover {
+              background: linear-gradient(135deg, rgba(0, 212, 255, 0.2) 0%, rgba(0, 150, 255, 0.2) 100%);
+              box-shadow: 0 0 20px rgba(0, 212, 255, 0.6);
+              transform: scale(1.05);
+            }
+            mushroom-shape-icon:hover {
+              animation: rotate360 0.6s ease-in-out;
+            }
+            @keyframes rotate360 {
+              from { transform: rotate(0deg); }
+              to { transform: rotate(360deg); }
+            }
+
+      # Reload Automations
+      - type: custom:mushroom-template-card
+        icon: mdi:robot-excited
+        layout: vertical
+        primary: RELOAD
+        secondary: Automations
+        icon_color: purple
+        tap_action:
+          action: call-service
+          confirmation:
+            text: Ricaricare le automazioni?
+          service: automation.reload
+        card_mod:
+          style: |
+            :host {
+              --mush-icon-size: 45px;
+              --mush-card-primary-font-size: 12px;
+              --mush-card-secondary-font-size: 10px;
+            }
+            ha-card {
+              background: linear-gradient(135deg, rgba(157, 0, 255, 0.1) 0%, rgba(200, 0, 255, 0.1) 100%);
+              border: 1px solid rgba(157, 0, 255, 0.3);
+              transition: all 0.3s ease;
+            }
+            ha-card:hover {
+              background: linear-gradient(135deg, rgba(157, 0, 255, 0.2) 0%, rgba(200, 0, 255, 0.2) 100%);
+              box-shadow: 0 0 20px rgba(157, 0, 255, 0.6);
+              transform: scale(1.05);
+            }
+            mushroom-shape-icon:hover {
+              animation: bounce 0.6s ease-in-out;
+            }
+            @keyframes bounce {
+              0%, 100% { transform: translateY(0); }
+              50% { transform: translateY(-10px); }
+            }
+
+      # System Control
+      - type: custom:mushroom-template-card
+        icon: mdi:cog-refresh
+        layout: vertical
+        primary: CONFIG
+        secondary: System
+        icon_color: orange
+        tap_action:
+          action: navigate
+          navigation_path: /config/server_control
+        card_mod:
+          style: |
+            :host {
+              --mush-icon-size: 45px;
+              --mush-card-primary-font-size: 12px;
+              --mush-card-secondary-font-size: 10px;
+            }
+            ha-card {
+              background: linear-gradient(135deg, rgba(255, 150, 0, 0.1) 0%, rgba(255, 100, 0, 0.1) 100%);
+              border: 1px solid rgba(255, 150, 0, 0.3);
+              transition: all 0.3s ease;
+            }
+            ha-card:hover {
+              background: linear-gradient(135deg, rgba(255, 150, 0, 0.2) 0%, rgba(255, 100, 0, 0.2) 100%);
+              box-shadow: 0 0 20px rgba(255, 150, 0, 0.6);
+              transform: scale(1.05);
+            }
+            mushroom-shape-icon:hover {
+              animation: spin 1s linear infinite;
+            }
+            @keyframes spin {
+              from { transform: rotate(0deg); }
+              to { transform: rotate(360deg); }
+            }
+
+  # Device Status Bar
+  - type: custom:mushroom-chips-card
+    chips:
+      - type: template
+        entity: sensor.memory_use
+        icon: mdi:memory
+        icon_color: cyan
+        content: 'RAM {{ states("sensor.memory_use") }} GB'
+        card_mod:
+          style: |
+            ha-card {
+              background: rgba(0, 212, 255, 0.15);
+              border: 1px solid rgba(0, 212, 255, 0.4);
+              box-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
+            }
+      - type: template
+        entity: update.home_assistant_core_update
+        icon: mdi:update
+        icon_color: |
+          {% if is_state('update.home_assistant_core_update', 'on') %}
+            red
+          {% else %}
+            green
+          {% endif %}
+        content: |
+          {% if is_state('update.home_assistant_core_update', 'on') %}
+            UPDATE!
+          {% else %}
+            OK
+          {% endif %}
+        card_mod:
+          style: |
+            ha-card {
+              background: rgba(157, 0, 255, 0.15);
+              border: 1px solid rgba(157, 0, 255, 0.4);
+              box-shadow: 0 0 10px rgba(157, 0, 255, 0.3);
+            }
+      - type: template
+        entity: binary_sensor.proxmox_haosova_7_0_100_status
+        icon: mdi:server
+        icon_color: |
+          {% if is_state('binary_sensor.proxmox_haosova_7_0_100_status', 'on') %}
+            green
+          {% else %}
+            red
+          {% endif %}
+        content: 'PROXMOX'
+        card_mod:
+          style: |
+            ha-card {
+              background: rgba(0, 255, 150, 0.15);
+              border: 1px solid rgba(0, 255, 150, 0.4);
+              box-shadow: 0 0 10px rgba(0, 255, 150, 0.3);
+            }
+    alignment: center
+    card_mod:
+      style: |
+        ha-card {
+          background: rgba(0, 0, 0, 0.2);
+          backdrop-filter: blur(5px);
+        }
+
+# Global Card Styling
+card_mod:
+  style: |
+    ha-card {
+      background: linear-gradient(135deg, rgba(10, 10, 30, 0.95) 0%, rgba(20, 20, 40, 0.95) 100%);
+      border: 1px solid rgba(0, 212, 255, 0.2);
+      box-shadow: 0 0 30px rgba(0, 212, 255, 0.1),
+                  inset 0 0 30px rgba(157, 0, 255, 0.05);
+    }
