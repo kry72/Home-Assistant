@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Hexapod 3D</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #050a14; overflow: hidden; font-family: 'Courier New', monospace; }
+    canvas { display: block; }
+    #hud {
+      position: absolute;
+      top: 12px; left: 50%;
+      transform: translateX(-50%);
+      color: #41bdf5;
+      font-size: 11px;
+      letter-spacing: 5px;
+      text-shadow: 0 0 8px #41bdf5, 0 0 20px #41bdf5;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div id="hud">◈ HEXAPOD · 3D MODEL ◈</div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+  <script>
+(function () {
+  'use strict';
+
+  // ── Renderer ────────────────────────────────────────────────
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.body.appendChild(renderer.domElement);
+
+  // ── Scene / Camera ──────────────────────────────────────────
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x050a14);
+  scene.fog = new THREE.FogExp2(0x050a14, 0.032);
+
+  const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 200);
+  camera.position.set(12, 8, 12);
+  camera.lookAt(0, 0, 0);
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // ── Lights ──────────────────────────────────────────────────
+  scene.add(new THREE.AmbientLight(0x334466, 1.5));
+
+  const sunLight = new THREE.DirectionalLight(0x88bbff, 2.0);
+  sunLight.position.set(8, 15, 6);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.setScalar(1024);
+  sunLight.shadow.camera.near = 1;
+  sunLight.shadow.camera.far = 40;
+  sunLight.shadow.camera.left = -10;
+  sunLight.shadow.camera.right = 10;
+  sunLight.shadow.camera.top = 10;
+  sunLight.shadow.camera.bottom = -10;
+  scene.add(sunLight);
+
+  const rimLight = new THREE.PointLight(0x0055ff, 0.8, 30);
+  rimLight.position.set(-6, 4, -5);
+  scene.add(rimLight);
+
+  const warmLight = new THREE.PointLight(0xff5500, 0.4, 20);
+  warmLight.position.set(4, -1, -8);
+  scene.add(warmLight);
+
+  // ── Materials ────────────────────────────────────────────────
+  const matBody = new THREE.MeshStandardMaterial({
+    color: 0x1a3d5c, metalness: 0.65, roughness: 0.35
+  });
+  const matLeg = new THREE.MeshStandardMaterial({
+    color: 0x1e4870, metalness: 0.55, roughness: 0.45
+  });
+  const matJoint = new THREE.MeshStandardMaterial({
+    color: 0x41bdf5, metalness: 0.3, roughness: 0.2,
+    emissive: new THREE.Color(0x0a3550), emissiveIntensity: 0.4
+  });
+  const matFoot = new THREE.MeshStandardMaterial({
+    color: 0xff6600, metalness: 0.1, roughness: 0.5,
+    emissive: new THREE.Color(0x882200), emissiveIntensity: 0.3
+  });
+
+  // ── Ground ──────────────────────────────────────────────────
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(50, 50),
+    new THREE.MeshStandardMaterial({ color: 0x08111e, metalness: 0.1, roughness: 0.9 })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -2.1;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  const grid = new THREE.GridHelper(30, 30, 0x163050, 0x0b1e30);
+  grid.position.y = -2.09;
+  scene.add(grid);
+
+  // ── Hexapod root ────────────────────────────────────────────
+  const robot = new THREE.Group();
+  robot.position.y = -0.8;
+  scene.add(robot);
+
+  // Body: hexagonal prism
+  const body = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.05, 1.85, 0.72, 6, 1),
+    matBody
+  );
+  body.castShadow = true;
+  robot.add(body);
+
+  // Top plate
+  const topPlate = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.95, 0.95, 0.18, 6),
+    matJoint
+  );
+  topPlate.position.y = 0.45;
+  robot.add(topPlate);
+
+  // Central dome
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(0.50, 12, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+    matJoint
+  );
+  dome.position.y = 0.55;
+  robot.add(dome);
+
+  // Eyes (each gets its own cloned material for independent pulsing)
+  const eyeMats = [0, 1].map(() => new THREE.MeshStandardMaterial({
+    color: 0xff2200,
+    emissive: new THREE.Color(0xff1100),
+    emissiveIntensity: 1.0,
+    metalness: 0.1,
+    roughness: 0.2
+  }));
+  const eyeOffsets = [[-0.5, 1.80], [0.5, 1.80]];
+  const eyeMeshes = eyeMats.map((mat, i) => {
+    const e = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 10), mat);
+    e.position.set(eyeOffsets[i][0], 0.15, eyeOffsets[i][1]);
+    robot.add(e);
+    return e;
+  });
+
+  // Antennae
+  [-0.35, 0.35].forEach(x => {
+    const g = new THREE.Group();
+    g.position.set(x, 0.55, 1.65);
+    g.rotation.x = -0.25;
+    const stick = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.025, 0.02, 1.0, 6),
+      matLeg
+    );
+    stick.position.y = 0.5;
+    g.add(stick);
+    const tip = new THREE.Mesh(
+      new THREE.SphereGeometry(0.065, 8, 8),
+      new THREE.MeshStandardMaterial({
+        color: 0xff4400,
+        emissive: new THREE.Color(0xcc2200),
+        emissiveIntensity: 0.8,
+        metalness: 0.1, roughness: 0.3
+      })
+    );
+    tip.position.y = 1.05;
+    g.add(tip);
+    robot.add(g);
+  });
+
+  // ── Legs ────────────────────────────────────────────────────
+  // Standard hexapod: 6 legs at 30°, 90°, 150°, 210°, 270°, 330°
+  // Each leg: coxa (horizontal, outward) → femur pivot → tibia pivot → foot
+  const COXA_L  = 0.90;
+  const FEMUR_L = 1.30;
+  const TIBIA_L = 1.50;
+
+  // Rotation note (Three.js, right-hand rule, rotation.z):
+  //   positive z-rot → local +X rotates toward +Y (upward)
+  //   negative z-rot → local +X rotates toward -Y (downward)
+  const FEMUR_DEFAULT =  -0.55; // femur tilted ~31° downward
+  const TIBIA_DEFAULT =  -0.65; // tibia tilted ~37° further downward from femur
+
+  const LEG_ANGLES_DEG = [30, 90, 150, 210, 270, 330];
+  const legState = [];
+
+  LEG_ANGLES_DEG.forEach((deg, i) => {
+    const rad = deg * Math.PI / 180;
+
+    // Hip pivot: positioned at body edge, local +X points radially outward.
+    // Three.js Y-rotation θ maps local +X to world (cos θ, 0, -sin θ).
+    // We want (cos rad, 0, sin rad) outward, so θ = -rad satisfies this.
+    const hip = new THREE.Group();
+    hip.position.set(Math.cos(rad) * 2.0, 0, Math.sin(rad) * 2.0);
+    hip.rotation.y = -rad;
+    robot.add(hip);
+
+    // Hip sphere
+    hip.add(new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), matJoint));
+
+    // Coxa bar (cylinder along +X)
+    const coxaMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.09, 0.08, COXA_L, 8), matLeg
+    );
+    coxaMesh.rotation.z = Math.PI / 2;
+    coxaMesh.position.x = COXA_L / 2;
+    coxaMesh.castShadow = true;
+    hip.add(coxaMesh);
+
+    // Femur pivot (at coxa tip)
+    const femurPivot = new THREE.Group();
+    femurPivot.position.x = COXA_L;
+    femurPivot.rotation.z = FEMUR_DEFAULT;
+    hip.add(femurPivot);
+
+    femurPivot.add(new THREE.Mesh(new THREE.SphereGeometry(0.10, 8, 8), matJoint));
+
+    const femurMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.08, 0.07, FEMUR_L, 8), matLeg
+    );
+    femurMesh.rotation.z = Math.PI / 2;
+    femurMesh.position.x = FEMUR_L / 2;
+    femurMesh.castShadow = true;
+    femurPivot.add(femurMesh);
+
+    // Tibia pivot (at femur tip)
+    const tibiaPivot = new THREE.Group();
+    tibiaPivot.position.x = FEMUR_L;
+    tibiaPivot.rotation.z = TIBIA_DEFAULT;
+    femurPivot.add(tibiaPivot);
+
+    tibiaPivot.add(new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), matJoint));
+
+    const tibiaMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.07, 0.04, TIBIA_L, 8), matLeg
+    );
+    tibiaMesh.rotation.z = Math.PI / 2;
+    tibiaMesh.position.x = TIBIA_L / 2;
+    tibiaMesh.castShadow = true;
+    tibiaPivot.add(tibiaMesh);
+
+    // Foot
+    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), matFoot);
+    foot.position.x = TIBIA_L;
+    tibiaPivot.add(foot);
+
+    legState.push({ hip, femurPivot, tibiaPivot, baseRot: -rad, idx: i });
+  });
+
+  // ── Tripod gait animation ────────────────────────────────────
+  // Group A: legs 0, 2, 4  |  Group B: legs 1, 3, 5
+  const GROUP_A = new Set([0, 2, 4]);
+  const WALK_HZ = 1.4;
+  const STRIDE  = 0.18; // hip swing amplitude (radians)
+  const LIFT    = 0.44; // femur lift amplitude (radians)
+
+  let time = 0;
+
+  function update(dt) {
+    time += dt;
+
+    legState.forEach(({ hip, femurPivot, tibiaPivot, baseRot, idx }) => {
+      const offset = GROUP_A.has(idx) ? 0 : Math.PI;
+      const ph = time * WALK_HZ * Math.PI * 2 + offset;
+
+      // Hip yaw: swing forward/back
+      hip.rotation.y = baseRot + Math.cos(ph) * STRIDE;
+
+      // Lift leg during forward swing phase (sin > 0)
+      const lift = Math.max(0, Math.sin(ph)) * LIFT;
+      femurPivot.rotation.z = FEMUR_DEFAULT + lift;
+      tibiaPivot.rotation.z = TIBIA_DEFAULT + lift * 0.30;
+    });
+
+    // Subtle body oscillation (double the gait frequency)
+    robot.position.y = -0.8 + Math.sin(time * WALK_HZ * Math.PI * 4) * 0.055;
+
+    // Eye pulse (out of phase between left/right)
+    const ep = 0.5 + 0.5 * Math.sin(time * Math.PI * 4);
+    eyeMats[0].emissiveIntensity = 0.3 + 0.7 * ep;
+    eyeMats[1].emissiveIntensity = 0.3 + 0.7 * (1.0 - ep);
+
+    // Camera slow orbit
+    const cr = 13;
+    camera.position.x = Math.cos(time * 0.10) * cr;
+    camera.position.z = Math.sin(time * 0.10) * cr;
+    camera.position.y = 5.5 + Math.sin(time * 0.07) * 2.0;
+    camera.lookAt(0, 0, 0);
+  }
+
+  // ── Render loop ──────────────────────────────────────────────
+  let lastTime = performance.now();
+  (function loop(now) {
+    requestAnimationFrame(loop);
+    const dt = Math.min((now - lastTime) * 0.001, 0.05);
+    lastTime = now;
+    update(dt);
+    renderer.render(scene, camera);
+  })(performance.now());
+
+})();
+  </script>
+</body>
+</html>

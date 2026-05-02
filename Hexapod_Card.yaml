@@ -1,0 +1,6 @@
+# Hexapod 3D Model – Lovelace Card
+# Place hexapod_3d.html in your Home Assistant config/www/ folder.
+# The file will then be accessible at /local/hexapod_3d.html.
+type: iframe
+url: /local/hexapod_3d.html
+aspect_ratio: 16x9
